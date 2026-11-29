@@ -1,0 +1,57 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: tenacity-pod-security
+  annotations:
+    policies.kyverno.io/description: >-
+      Pods in the tenacity namespace must run as non-root, block privilege
+      escalation, drop all capabilities, use a read-only root filesystem,
+      and use the RuntimeDefault (or Localhost) seccomp profile.
+spec:
+  validationActions: [Deny]
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: tenacity
+  validations:
+    - message: "Every container must run as non-root (runAsNonRoot: true on the pod or the container)."
+      expression: >-
+        object.spec.containers.all(c,
+          (has(c.securityContext) && has(c.securityContext.runAsNonRoot))
+            ? c.securityContext.runAsNonRoot == true
+            : (has(object.spec.securityContext) &&
+               has(object.spec.securityContext.runAsNonRoot) &&
+               object.spec.securityContext.runAsNonRoot == true))
+    - message: "Every container must set allowPrivilegeEscalation: false."
+      expression: >-
+        object.spec.containers.all(c,
+          has(c.securityContext) &&
+          has(c.securityContext.allowPrivilegeEscalation) &&
+          c.securityContext.allowPrivilegeEscalation == false)
+    - message: "Every container must drop ALL capabilities."
+      expression: >-
+        object.spec.containers.all(c,
+          has(c.securityContext) &&
+          has(c.securityContext.capabilities) &&
+          has(c.securityContext.capabilities.drop) &&
+          'ALL' in c.securityContext.capabilities.drop)
+    - message: "Every container must set readOnlyRootFilesystem: true."
+      expression: >-
+        object.spec.containers.all(c,
+          has(c.securityContext) &&
+          has(c.securityContext.readOnlyRootFilesystem) &&
+          c.securityContext.readOnlyRootFilesystem == true)
+    - message: "A seccomp profile of RuntimeDefault or Localhost is required."
+      expression: >-
+        (has(object.spec.securityContext) &&
+          has(object.spec.securityContext.seccompProfile) &&
+          object.spec.securityContext.seccompProfile.type in ['RuntimeDefault', 'Localhost']) ||
+        object.spec.containers.all(c,
+          has(c.securityContext) &&
+          has(c.securityContext.seccompProfile) &&
+          c.securityContext.seccompProfile.type in ['RuntimeDefault', 'Localhost'])
