@@ -118,7 +118,8 @@ jobs:
             echo "Signing ${DIGEST_REF}"
             cosign sign --yes "${DIGEST_REF}"
           done
-            - name: Generate SBOMs and attach as signed attestations
+
+      - name: Generate SBOMs and attach as signed attestations
         run: |
           set -euo pipefail
           for app in api frontend; do
