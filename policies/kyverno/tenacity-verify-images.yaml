@@ -1,0 +1,47 @@
+apiVersion: policies.kyverno.io/v1
+kind: ImageValidatingPolicy
+metadata:
+  name: tenacity-verify-images
+  annotations:
+    policies.kyverno.io/description: >-
+      Tenacity images (raspino47/tenacity-*) must be signed by the
+      build-and-push workflow on main (Cosign keyless, GitHub OIDC) and must
+      carry a signed CycloneDX SBOM attestation from the same workflow.
+      Third-party images (e.g. mongo) are not matched by this policy.
+spec:
+  validationActions: [Deny]
+  failurePolicy: Fail
+  webhookConfiguration:
+    timeoutSeconds: 15
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: tenacity
+  # Only our own images are checked. mongo:8.0.4 is not ours, so it is skipped.
+  matchImageReferences:
+    - glob: "docker.io/raspino47/tenacity-*"
+  attestors:
+    - name: pipeline
+      cosign:
+        keyless:
+          identities:
+            - subject: "https://github.com/Tenacity-Systems/webapp-Evans/.github/workflows/build-and-push.yml@refs/heads/main"
+              issuer: "https://token.actions.githubusercontent.com"
+        ctlog:
+          url: "https://rekor.sigstore.dev"
+  attestations:
+    - name: sbom
+      intoto:
+        type: https://cyclonedx.org/bom
+  validations:
+    - message: "Image is not signed by the Tenacity build-and-push workflow on main."
+      expression: >-
+        images.containers.map(image, verifyImageSignatures(image, [attestors.pipeline])).all(e, e > 0)
+    - message: "Image has no signed CycloneDX SBOM attestation from the Tenacity pipeline."
+      expression: >-
+        images.containers.map(image, verifyAttestationSignatures(image, attestations.sbom, [attestors.pipeline])).all(e, e > 0)

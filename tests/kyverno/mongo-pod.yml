@@ -1,0 +1,21 @@
+# Test manifest only - NOT synced by Argo CD (lives outside policies/kyverno/)
+apiVersion: v1
+kind: Pod
+metadata:
+  name: verify-mongo
+  namespace: tenacity
+spec:
+  automountServiceAccountToken: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 10001
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: test
+      image: mongo:8.0.4
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: ["ALL"]
