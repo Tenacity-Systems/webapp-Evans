@@ -44,6 +44,11 @@ jobs:
 
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
 
+    # Only this job may request a GitHub OIDC token (needed for keyless Cosign signing).
+    permissions:
+      contents: read
+      id-token: write
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -97,3 +102,19 @@ jobs:
         run: |
           docker push "${{ vars.DOCKERHUB_USERNAME }}/tenacity-frontend:${{ github.sha }}"
           docker push "${{ vars.DOCKERHUB_USERNAME }}/tenacity-frontend:latest"
+
+      - name: Install Cosign (action pinned to commit SHA)
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: "v3.1.6"
+
+      - name: Sign images by digest (keyless)
+        run: |
+          set -euo pipefail
+          for app in api frontend; do
+            # After the push, Docker knows the registry digest: user/tenacity-<app>@sha256:...
+            DIGEST_REF=$(docker inspect --format='{{index .RepoDigests 0}}' \
+              "${{ vars.DOCKERHUB_USERNAME }}/tenacity-${app}:${{ github.sha }}")
+            echo "Signing ${DIGEST_REF}"
+            cosign sign --yes "${DIGEST_REF}"
+          done
