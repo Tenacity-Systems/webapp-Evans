@@ -118,3 +118,18 @@ jobs:
             echo "Signing ${DIGEST_REF}"
             cosign sign --yes "${DIGEST_REF}"
           done
+            - name: Generate SBOMs and attach as signed attestations
+        run: |
+          set -euo pipefail
+          for app in api frontend; do
+            IMAGE="${{ vars.DOCKERHUB_USERNAME }}/tenacity-${app}:${{ github.sha }}"
+            DIGEST_REF=$(docker inspect --format='{{index .RepoDigests 0}}' "${IMAGE}")
+
+            # 1. Ingredients list (CycloneDX) of the exact image we just pushed
+            trivy image --format cyclonedx --output "sbom-${app}.cdx.json" "${IMAGE}"
+
+            # 2. Sign the SBOM and attach it to the image digest (keyless, same identity as the signature)
+            echo "Attesting SBOM for ${DIGEST_REF}"
+            cosign attest --yes --type cyclonedx \
+              --predicate "sbom-${app}.cdx.json" "${DIGEST_REF}"
+          done
