@@ -73,7 +73,7 @@ jobs:
       - name: Scan API image (gate)
         run: |
           trivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 \
-            "${{ vars.DOCKERHUB_USERNAME }}/tenacity-frontend:${{ github.sha }}"
+            "${{ vars.DOCKERHUB_USERNAME }}/tenacity-api:${{ github.sha }}"
 
       - name: Build frontend image
         run: |
