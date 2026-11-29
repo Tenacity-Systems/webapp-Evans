@@ -1,4 +1,4 @@
-cat > frontend/.trivyignore <<'EOF'
+
 # nginx 1.30.7 fixes these; nginx-unprivileged:1.30.7-alpine not yet published (checked 2026-11-29).
 # Accepted risk, expires in 7 days. Remove when the image is available.
 CVE-2026-113425 exp:2026-12-06
@@ -7,4 +7,4 @@ CVE-2026-123007 exp:2026-12-06
 CVE-2026-123633 exp:2026-12-06
 CVE-2026-118899 exp:2026-12-06
 CVE-2026-123634 exp:2026-12-06
-EOF
+
