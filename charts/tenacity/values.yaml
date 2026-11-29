@@ -3,12 +3,12 @@ api:
   mongoSecretName: mongo-auth
   image:
     repository: docker.io/raspino47/tenacity-api
-    tag: "f34628f0cf30d5b98cafd5be23d75930429a9ab2"
+    tag: "b620ca5e5778bf589000bd4df13a4bd229685586"
 frontend:
   replicas: 3
   image:
     repository: docker.io/raspino47/tenacity-frontend
-    tag: "f34628f0cf30d5b98cafd5be23d75930429a9ab2"
+    tag: "b620ca5e5778bf589000bd4df13a4bd229685586"
 mongo:
   storage:
     className: standard
