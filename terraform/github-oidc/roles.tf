@@ -42,7 +42,11 @@ data "aws_iam_policy_document" "apply_trust" {
 
 # ================= PERMISSIONS: what each role can do =================
 
-# Shared read access: state, the Mongo parameters, the ESO user + policy
+# Read access: state, the Mongo parameters, the ESO user + policy.
+# Used as-is by the plan role. Note: plan needs kms:Decrypt (via the
+# AWS-managed aws/ssm key policy) because the AWS provider refreshes
+# SecureString parameters with decryption. Accepted risk: only PRs
+# from this exact repo (pinned by owner/repo ID) can assume the role.
 data "aws_iam_policy_document" "read" {
   statement {
     sid       = "StateList"
@@ -73,23 +77,6 @@ data "aws_iam_policy_document" "read" {
     sid       = "IamRead"
     actions   = ["iam:Get*", "iam:List*"]
     resources = [local.eso_user, local.eso_policy]
-  }
-}
-
-# Plan = read + an explicit block on decrypting SSM values
-data "aws_iam_policy_document" "plan" {
-  source_policy_documents = [data.aws_iam_policy_document.read.json]
-
-  statement {
-    sid       = "NoSsmDecrypt"
-    effect    = "Deny"
-    actions   = ["kms:Decrypt"]
-    resources = ["*"]
-    condition {
-      test     = "StringEquals"
-      variable = "kms:ViaService"
-      values   = ["ssm.${var.region}.amazonaws.com"]
-    }
   }
 }
 
@@ -142,7 +129,7 @@ resource "aws_iam_role" "tf_plan" {
 resource "aws_iam_role_policy" "tf_plan" {
   name   = "tf-plan"
   role   = aws_iam_role.tf_plan.id
-  policy = data.aws_iam_policy_document.plan.json
+  policy = data.aws_iam_policy_document.read.json
 }
 
 resource "aws_iam_role" "tf_apply" {
