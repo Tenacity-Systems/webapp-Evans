@@ -92,7 +92,8 @@ jobs:
           trivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 \
             --ignorefile frontend/.trivyignore \
             "${{ vars.DOCKERHUB_USERNAME }}/tenacity-frontend:${{ github.sha }}"
-            # ---------- DAST: run the freshly built images and scan them with ZAP ----------
+
+      # ---------- DAST: run the freshly built images and scan them with ZAP ----------
       - name: Start Tenacity for DAST (Compose, using the images built above)
         run: |
           set -euo pipefail
@@ -147,9 +148,10 @@ jobs:
         run: |
           set -euo pipefail
           for app in api frontend; do
-            # After the push, Docker knows the registry digest: user/tenacity-<app>@sha256:...
-            DIGEST_REF=$(docker inspect --format='{{index .RepoDigests 0}}' \
-              "${{ vars.DOCKERHUB_USERNAME }}/tenacity-${app}:${{ github.sha }}")
+            IMAGE="${{ vars.DOCKERHUB_USERNAME }}/tenacity-${app}"
+            # Pick OUR repo's digest by name (the image also carries the pki-* tag used for DAST)
+            DIGEST_REF=$(docker inspect --format='{{range .RepoDigests}}{{println .}}{{end}}' \
+              "${IMAGE}:${{ github.sha }}" | grep "^${IMAGE}@")
             echo "Signing ${DIGEST_REF}"
             cosign sign --yes "${DIGEST_REF}"
           done
@@ -158,11 +160,12 @@ jobs:
         run: |
           set -euo pipefail
           for app in api frontend; do
-            IMAGE="${{ vars.DOCKERHUB_USERNAME }}/tenacity-${app}:${{ github.sha }}"
-            DIGEST_REF=$(docker inspect --format='{{index .RepoDigests 0}}' "${IMAGE}")
+            IMAGE="${{ vars.DOCKERHUB_USERNAME }}/tenacity-${app}"
+            DIGEST_REF=$(docker inspect --format='{{range .RepoDigests}}{{println .}}{{end}}' \
+              "${IMAGE}:${{ github.sha }}" | grep "^${IMAGE}@")
 
             # 1. Ingredients list (CycloneDX) of the exact image we just pushed
-            trivy image --format cyclonedx --output "sbom-${app}.cdx.json" "${IMAGE}"
+            trivy image --format cyclonedx --output "sbom-${app}.cdx.json" "${IMAGE}:${{ github.sha }}"
 
             # 2. Sign the SBOM and attach it to the image digest (keyless, same identity as the signature)
             echo "Attesting SBOM for ${DIGEST_REF}"
