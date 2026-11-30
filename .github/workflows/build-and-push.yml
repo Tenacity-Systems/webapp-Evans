@@ -92,6 +92,41 @@ jobs:
           trivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 \
             --ignorefile frontend/.trivyignore \
             "${{ vars.DOCKERHUB_USERNAME }}/tenacity-frontend:${{ github.sha }}"
+            # ---------- DAST: run the freshly built images and scan them with ZAP ----------
+      - name: Start Tenacity for DAST (Compose, using the images built above)
+        run: |
+          set -euo pipefail
+          # Compose expects pki-* names; point them at the exact images Trivy just scanned
+          docker tag "${{ vars.DOCKERHUB_USERNAME }}/tenacity-api:${{ github.sha }}" pki-api:latest
+          docker tag "${{ vars.DOCKERHUB_USERNAME }}/tenacity-frontend:${{ github.sha }}" pki-frontend:latest
+          docker compose up -d --no-build --wait
+          # Wait until the frontend actually answers
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:8080 > /dev/null && echo "Frontend is up" && exit 0
+            sleep 2
+          done
+          echo "Frontend never came up"; docker compose logs; exit 1
+
+      - name: DAST - ZAP baseline scan (gate)
+        run: |
+          mkdir -p zap-reports && chmod 777 zap-reports
+          # -I = warnings don't fail the build; only FAIL alerts (exit 1) or ZAP errors (exit 3) do
+          docker run --rm --network host \
+            -v "$(pwd)/zap-reports:/zap/wrk:rw" \
+            ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py -t http://localhost:8080 -r zap-baseline.html -I
+
+      - name: Upload ZAP report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zap-baseline-report
+          path: zap-reports/zap-baseline.html
+          if-no-files-found: ignore
+
+      - name: Stop Tenacity
+        if: always()
+        run: docker compose down -v
 
       - name: Push API images
         run: |
