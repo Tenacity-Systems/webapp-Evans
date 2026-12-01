@@ -5,7 +5,7 @@ variable "region" {
 
 variable "github_repo" {
   type    = string
-  default = "Tenacity-Systems/webapp-Evans"
+  default = "Tenacity-Systems@327612867/webapp-Evans@1364643765"
 }
 
 variable "apply_environment" {

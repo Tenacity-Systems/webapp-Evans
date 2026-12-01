@@ -21,6 +21,7 @@ import {
 }
 
 resource "aws_iam_user" "eso" {
+  #checkov:skip=CKV_AWS_273:ESO runs on minikube outside AWS, so IRSA is not available. Read-only user. Replace with IRSA on EKS.
   name = var.eso_user_name
 }
 
@@ -37,6 +38,7 @@ resource "aws_iam_policy" "eso_read" {
 }
 
 resource "aws_iam_user_policy_attachment" "eso" {
+  #checkov:skip=CKV_AWS_40:Single-purpose ESO service user with one least-privilege policy. Replace with IRSA role on EKS.
   user       = aws_iam_user.eso.name
   policy_arn = aws_iam_policy.eso_read.arn
 }
