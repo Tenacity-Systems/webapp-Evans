@@ -1,7 +1,7 @@
 FROM nginxinc/nginx-unprivileged:1.30-alpine
 
 USER root
-RUN apk add --no-cache --upgrade brotli-libs curl libcurl libexpat libxml2 libxslt musl musl-utils zlib
+RUN apk upgrade --no-cache
 USER 101
 
 COPY nginx.conf /etc/nginx/conf.d/default.conf
