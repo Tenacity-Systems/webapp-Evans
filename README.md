@@ -2,7 +2,7 @@
 
 Tenacity is a three-tier web app (Nginx frontend, Flask API, MongoDB). The app is small on purpose. The point of this repo is everything around it: **how code gets from a `git push` to a hardened Kubernetes pod, and what has to be true before it's allowed to run.**
 
-It started as a Docker Compose → EC2 CI/CD assignment ([original brief](docs/ASSIGNMENT.md)). I kept building on it until it became a GitOps, policy-enforced, signed-supply-chain platform.
+It started as a Docker Compose → EC2 CI/CD assignment. I kept building on it until it became a GitOps, policy-enforced, signed-supply-chain platform.
 
 > **Status:** production-grade build, running on a local Kubernetes cluster (minikube). No live traffic, but every control below is real, in this repo, and tested.
 >
