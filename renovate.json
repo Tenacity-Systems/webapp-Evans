@@ -1,0 +1,62 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    "helpers:pinGitHubActionDigests",
+    ":dependencyDashboard"
+  ],
+  "timezone": "America/Chicago",
+  "labels": ["dependencies"],
+  "prConcurrentLimit": 5,
+  "prHourlyLimit": 2,
+  "osvVulnerabilityAlerts": true,
+  "ignorePaths": ["k8s/**", "tests/**"],
+  "kubernetes": {
+    "managerFilePatterns": ["/^charts/tenacity/templates/.+\\.yaml$/"]
+  },
+  "customManagers": [
+    {
+      "description": "Tool versions pinned in workflows, marked with a '# renovate:' comment",
+      "customType": "regex",
+      "managerFilePatterns": ["/^\\.github/workflows/.+\\.ya?ml$/"],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>[a-z-]+?) depName=(?<depName>\\S+?)\\s+[A-Za-z0-9_-]+:\\s*\"?(?<currentValue>[^\"\\s]+)\"?"
+      ]
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "Our own images: the CD pipeline owns these tags",
+      "matchPackageNames": ["/tenacity-(api|frontend)$/", "pki-*"],
+      "enabled": false
+    },
+    {
+      "description": "Pin base images to a digest so rebuilt tags show up as PRs",
+      "matchDatasources": ["docker"],
+      "pinDigests": true
+    },
+    {
+      "description": "Trivy and Terraform release tags start with v; our pins don't",
+      "matchDepNames": ["aquasecurity/trivy", "hashicorp/terraform"],
+      "extractVersion": "^v(?<version>.+)$"
+    },
+    {
+      "description": "Python minor/major bumps wait for approval on the Dashboard",
+      "matchPackageNames": ["python"],
+      "matchUpdateTypes": ["minor", "major"],
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": "Mongo major upgrades wait for approval",
+      "matchPackageNames": ["mongo"],
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": "One PR for routine GitHub Actions bumps",
+      "matchManagers": ["github-actions"],
+      "matchUpdateTypes": ["minor", "patch", "digest", "pinDigest"],
+      "groupName": "github-actions (non-major)"
+    }
+  ]
+}

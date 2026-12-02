@@ -21,6 +21,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
+  # renovate: datasource=github-releases depName=hashicorp/terraform
   TF_VERSION: "1.17.2"          # <-- your `terraform version`
   AWS_REGION: us-east-2
   TF_IN_AUTOMATION: "true"
